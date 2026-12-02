@@ -1,0 +1,23 @@
+[Unit]
+Description=PrioTime web and API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=priotime
+Group=priotime
+WorkingDirectory=/opt/priotime
+EnvironmentFile=/etc/priotime.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/priotime/apps/api/dist/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

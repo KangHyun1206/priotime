@@ -1,0 +1,66 @@
+.replanner {
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.replanner form {
+  display: grid;
+  gap: 12px;
+}
+.replanner input:not([type='checkbox']),
+.replanner textarea,
+.replanner select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  padding: 10px 12px;
+  border-radius: 7px;
+}
+.replanner .section-heading {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.replan-change {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 18px;
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  border-radius: 10px;
+}
+.replan-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.replan-choice input {
+  margin-top: 7px;
+  flex-shrink: 0;
+  accent-color: #2563eb;
+  width: 18px;
+  height: 18px;
+}
+.replan-before {
+  padding: 12px;
+  border-left: 3px solid #7b96ba;
+  background: #6b91c00c;
+}
+.replan-remove {
+  border-style: dashed;
+}
+.replanner .form-alert {
+  margin: 12px 0;
+}
+@media (max-width: 600px) {
+  .replan-change {
+    padding: 14px;
+  }
+  .replanner .form-two-columns {
+    grid-template-columns: 1fr;
+  }
+}

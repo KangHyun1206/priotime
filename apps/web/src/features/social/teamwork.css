@@ -1,0 +1,154 @@
+.team-panel,
+.message-form,
+.peer-review {
+  overflow-wrap: anywhere;
+}
+.team-panel h3 {
+  margin: 24px 0 12px;
+}
+.approval-card,
+.peer-review {
+  padding: 18px;
+  margin: 16px 0;
+  border: 1px solid var(--social-border);
+  border-radius: 12px;
+  background: var(--social-surface);
+}
+.approval-card dl > div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 12px;
+  margin: 6px 0;
+}
+.approval-card dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.team-panel details {
+  margin: 20px 0;
+}
+.task-ownership {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 0;
+}
+.task-ownership select {
+  max-width: 240px;
+}
+.assignee-sticker,
+.battery-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  font-size: 14px;
+}
+.assignee-sticker {
+  border-left: 4px solid #3b82f6;
+}
+.peer-review input[type='range'] {
+  width: 100%;
+  accent-color: #2563eb;
+  margin: 14px 0 5px;
+}
+.peer-review > div {
+  margin-bottom: 22px;
+}
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.message-list {
+  max-height: 370px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+.message-bubble {
+  max-width: 88%;
+  align-self: flex-start;
+  padding: 12px 15px;
+  border: 1px solid var(--social-border);
+  border-radius: 12px;
+  background: var(--social-surface);
+  overflow-wrap: anywhere;
+}
+.message-bubble p {
+  white-space: pre-wrap;
+  margin: 5px 0;
+}
+.message-mine {
+  align-self: flex-end;
+  border-color: #4e79cf;
+}
+.message-form {
+  display: grid;
+  gap: 10px;
+}
+.message-form textarea,
+.project-personal-note input {
+  font: inherit;
+  color: inherit;
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.project-personal-note {
+  padding: 16px 24px 24px;
+}
+.project-personal-note form {
+  display: grid;
+  gap: 8px;
+}
+.project-personal-note p {
+  margin: 7px 0 12px;
+  overflow-wrap: anywhere;
+}
+.project-card-wrap {
+  border: 1px solid var(--social-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--social-surface);
+}
+.project-card-wrap .project-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.coverage-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--social-border);
+}
+@media (max-width: 600px) {
+  .task-ownership select {
+    max-width: 100%;
+  }
+  .approval-card dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .project-personal-note {
+    padding: 16px;
+  }
+}
+
+.task-ownership {
+  grid-column: 1 / -1;
+}
+.project-tabs {
+  flex-wrap: wrap;
+}

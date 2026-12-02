@@ -1,0 +1,10 @@
+node_modules
+dist
+package-lock.json
+PrioTime_2.0_Developer_Handoff
+.cache
+
+playwright-report
+test-results
+
+.artifact-build

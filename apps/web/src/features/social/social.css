@@ -1,0 +1,217 @@
+:root {
+  --social-surface: #ffffff;
+  --social-border: #dbe5f2;
+  --social-text: #475569;
+}
+:root[data-theme='dark'] {
+  --social-surface: #172234;
+  --social-border: #334155;
+  --social-text: #cbd5e1;
+}
+.social-panel {
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  border-radius: 14px;
+  padding: 24px;
+  margin: 24px 0;
+  color: inherit;
+}
+.social-panel h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.social-panel p {
+  line-height: 1.8;
+}
+.colleague-invite {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--social-border);
+  border-radius: 10px;
+}
+.colleague-invite-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.colleague-invite-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.social-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--social-border);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.social-row small {
+  display: block;
+  margin-top: 7px;
+  color: var(--social-text);
+  font-size: 13px;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.public-handle {
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+.inline-form label {
+  font-size: 14px;
+}
+.inline-form input {
+  flex: 1;
+  min-width: 140px;
+  width: 100%;
+}
+.inline-form input,
+.project-dialog > input,
+.project-dialog > textarea,
+.subtask-draft input,
+.subtask-draft textarea,
+.subtask-draft select {
+  border: 1px solid var(--social-border);
+  background: var(--social-surface);
+  color: inherit;
+  border-radius: 7px;
+  padding: 12px;
+  font: inherit;
+  font-size: 14px;
+}
+.project-dialog > textarea {
+  width: 100%;
+  margin-top: 8px;
+}
+.subtask-draft {
+  border: 1px solid var(--social-border);
+  margin: 16px 0;
+  padding: 18px;
+  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.subtask-draft input,
+.subtask-draft textarea,
+.subtask-draft select {
+  width: 100%;
+  min-width: 0;
+}
+.subtask-draft label {
+  font-size: 14px;
+}
+.advice-panel {
+  background: var(--social-surface);
+  border: 1px solid var(--social-border);
+  padding: 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.advice-panel h4 {
+  margin: 16px 0 6px;
+}
+.advice-panel ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.field-label label {
+  margin-bottom: 0;
+}
+.help-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  flex-shrink: 0;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.help-trigger {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted-text);
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 5px;
+}
+.help-content {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(260px, 65vw);
+  background: #152640;
+  color: #ffffff;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  box-shadow: 0 6px 24px #0f172a33;
+  z-index: 80;
+  white-space: normal;
+  text-align: left;
+}
+.field-label .help-content {
+  left: -80px;
+  right: auto;
+}
+.project-dialog .help-content {
+  right: 0;
+}
+.task-row > .add-child-button {
+  width: fit-content;
+  min-height: 36px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .social-panel {
+    padding: 18px;
+  }
+  .social-panel h2 {
+    font-size: 17px;
+  }
+  .inline-form input {
+    flex-basis: 100%;
+  }
+  .social-row > span {
+    max-width: 100%;
+  }
+  .help-trigger {
+    width: 32px;
+    height: 32px;
+  }
+}
