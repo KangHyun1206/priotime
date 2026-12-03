@@ -237,7 +237,7 @@ export function ProjectReplanner({
           </div>
           <textarea
             id={`${id}-direction`}
-            minLength={10}
+            minLength={2}
             maxLength={3000}
             required
             rows={5}

@@ -5,7 +5,7 @@ import {
 } from '@priotime/shared';
 import { NotificationState } from '../../db/models/notification-state.js';
 import { Invitation, Friendship } from '../../db/models/social.js';
-import { Message } from '../../db/models/teamwork.js';
+import { Message, PeerReview } from '../../db/models/teamwork.js';
 import { Project } from '../../db/models/project.js';
 import { User } from '../../db/models/user.js';
 import { ApiError } from '../../middleware/errors.js';
@@ -32,9 +32,12 @@ export async function notificationFeed(me: string, now = new Date()) {
       $or: [
         { 'events.recipientIds': me },
         { ownerId: me, 'requests.status': 'pending' },
+        { status: 'completed', reviewParticipantIds: me },
       ],
     })
-      .select('events requests ownerId title tasks.id tasks.title')
+      .select(
+        'events requests ownerId memberIds title status completedAt reviewParticipantIds tasks.id tasks.title tasks.status tasks.deletedAt tasks.assigneeId',
+      )
       .lean(),
   ]);
   const colleagues = relations
@@ -59,23 +62,28 @@ export async function notificationFeed(me: string, now = new Date()) {
       ...messages.map((item) => item.senderId.toString()),
     ]),
   ];
-  const [users, invitedProjects] = await Promise.all([
+  const [users, invitedProjects, reviews] = await Promise.all([
     User.find({ _id: { $in: ids } })
       .select('displayName')
       .lean(),
     Project.find({ _id: { $in: invites.map((item) => item.projectId) } })
       .select('title status ownerId memberIds')
       .lean(),
+    PeerReview.find({
+      projectId: { $in: projects.map((project) => project._id) },
+      reviewerId: me,
+    })
+      .select('projectId targetId')
+      .lean(),
   ]);
   const name = (id: string) =>
     users.find((user) => user._id.toString() === id)?.displayName ?? '동료';
   const items: NotificationItem[] = [];
-  const add = (item: Omit<NotificationItem, 'isRead'>, resolved = false) => {
+  const add = (item: Omit<NotificationItem, 'isRead'>) => {
     if (new Date(item.createdAt) < since) return;
     items.push({
       ...item,
       isRead:
-        resolved ||
         new Date(item.createdAt).valueOf() <=
           (state?.readThrough?.valueOf() ?? 0) ||
         (state?.readKeys ?? []).includes(item.id),
@@ -91,27 +99,20 @@ export async function notificationFeed(me: string, now = new Date()) {
       project?.status === 'active' &&
       project.ownerId.equals(invite.inviterId) &&
       !project.memberIds.some((id) => id.equals(invite.inviteeId));
-    const canSee =
-      project &&
-      (project.ownerId.toString() === me ||
-        project.memberIds.some((id) => id.toString() === me) ||
-        pending);
-    if (invite.inviteeId.toString() === me) {
+    if (invite.inviteeId.toString() === me && pending) {
       const sentAt = invite.sentAt ?? invite.createdAt;
-      add(
-        {
-          id: `invite:${invite._id}:${sentAt.toISOString()}`,
-          kind: 'invitation',
-          title: pending
-            ? '프로젝트 초대가 도착했습니다'
-            : '프로젝트 초대 내역',
-          detail: `${invite.projectTitle ?? (canSee ? project?.title : undefined) ?? '프로젝트'} · ${pending ? '수락을 기다리고 있습니다' : invite.status === 'accepted' ? '수락 완료' : invite.status === 'declined' ? '거절 완료' : '만료 또는 참여 불가'}`,
-          href: '/app/people#project-invitations',
-          createdAt: sentAt.toISOString(),
-        },
-        !pending,
-      );
-    } else if (invite.status !== 'pending')
+      add({
+        id: `invite:${invite._id}:${sentAt.toISOString()}`,
+        kind: 'invitation',
+        title: '프로젝트 초대가 도착했습니다',
+        detail: `${invite.projectTitle ?? project?.title ?? '프로젝트'} · 수락을 기다리고 있습니다`,
+        href: '/app/people#project-invitations',
+        createdAt: sentAt.toISOString(),
+      });
+    } else if (
+      invite.inviterId.toString() === me &&
+      invite.status !== 'pending'
+    )
       add({
         id: `invite-result:${invite._id}:${invite.updatedAt.toISOString()}`,
         kind: 'invitation',
@@ -159,9 +160,18 @@ export async function notificationFeed(me: string, now = new Date()) {
       createdAt: message.createdAt.toISOString(),
     });
   for (const project of projects)
-    if (project.ownerId.toString() === me)
+    if (project.status === 'active' && project.ownerId.toString() === me)
       for (const request of project.requests ?? [])
-        if (request.status === 'pending')
+        if (
+          request.status === 'pending' &&
+          project.tasks.some(
+            (task) =>
+              task.id === request.taskId &&
+              task.deletedAt === null &&
+              (request.kind !== 'claim' ||
+                (task.status !== 'DONE' && !task.assigneeId)),
+          )
+        )
           add({
             id: `request:${project._id}:${request.id}`,
             kind: 'project',
@@ -170,9 +180,38 @@ export async function notificationFeed(me: string, now = new Date()) {
             href: `/app/projects/${project._id}#team-management`,
             createdAt: request.createdAt,
           });
-  for (const project of projects)
+  for (const project of projects) {
+    const participants = (project.reviewParticipantIds ?? []).map(String);
+    if (
+      project.status === 'completed' &&
+      participants.includes(me) &&
+      participants.some(
+        (id) =>
+          id !== me &&
+          !reviews.some(
+            (review) =>
+              review.projectId.equals(project._id) &&
+              review.targetId.toString() === id,
+          ),
+      )
+    )
+      add({
+        id: `review:${project._id}`,
+        kind: 'project',
+        title: '프로젝트 종료·동료 평가',
+        detail: `${project.title}이 종료되었습니다. 여기를 눌러 ‘종료 및 동료 평가’에서 동료별 평가를 제출하세요. 전원 제출 후 배터리에 반영됩니다.`,
+        href: `/app/projects/${project._id}#peer-reviews`,
+        createdAt: (project.completedAt ?? now).toISOString(),
+      });
     for (const event of project.events ?? [])
-      if (event.recipientIds.includes(me) && event.title !== 'PM 검토 요청')
+      if (
+        event.recipientIds.includes(me) &&
+        event.title !== 'PM 검토 요청' &&
+        event.title !== '프로젝트 종료·동료 평가' &&
+        (project.ownerId.toString() === me ||
+          project.memberIds.some((id) => id.toString() === me) ||
+          event.title === '프로젝트 참여 해제')
+      )
         add({
           id: `event:${event.id}`,
           kind: 'project',
@@ -181,6 +220,7 @@ export async function notificationFeed(me: string, now = new Date()) {
           href: event.href,
           createdAt: event.createdAt,
         });
+  }
   items.sort(
     (a, b) =>
       b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id),

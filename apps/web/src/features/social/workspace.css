@@ -12,6 +12,25 @@
   font-weight: 700;
   flex-shrink: 0;
 }
+.review-notice {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 45;
+  width: min(380px, calc(100vw - 40px));
+  padding: 18px;
+  border: 1px solid var(--social-border);
+  border-radius: 12px;
+  background: var(--social-surface);
+  box-shadow: 0 6px 24px #0003;
+  overflow-wrap: anywhere;
+}
+.review-notice p {
+  margin: 10px 0;
+}
+.review-notice .button {
+  margin: 4px;
+}
 .inbox-trigger {
   position: relative;
   min-width: 40px;

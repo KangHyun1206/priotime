@@ -1,6 +1,6 @@
 import { useNotifications } from './use-notifications';
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -33,13 +33,40 @@ export function InvitationBadge() {
   ) : null;
 }
 export function NotificationHub() {
+  const location = useLocation();
   const user = useCurrentUser();
   const query = useNotifications();
   const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const count = query.data?.data.unread ?? 0;
+  const review = query.data?.data.items.find(
+    (item) =>
+      item.href.endsWith('#peer-reviews') &&
+      !item.isRead &&
+      !dismissed.includes(item.id),
+  );
   if (!user.data) return null;
   return (
     <>
+      {review && location.hash !== '#peer-reviews' && (
+        <aside className="review-notice" role="status">
+          <strong>프로젝트가 종료되었습니다</strong>
+          <p>{review.detail}</p>
+          <Link
+            className="button primary"
+            to={review.href}
+            onClick={() => setDismissed((ids) => [...ids, review.id])}
+          >
+            동료 평가하러 가기
+          </Link>
+          <button
+            className="button"
+            onClick={() => setDismissed((ids) => [...ids, review.id])}
+          >
+            나중에
+          </button>
+        </aside>
+      )}
       <button
         className="inbox-trigger icon-button"
         aria-expanded={open}
@@ -212,7 +239,9 @@ function NotificationRows({
                   onNavigate?.();
                 }}
               >
-                내용 확인
+                {item.href.endsWith('#peer-reviews')
+                  ? '동료 평가하러 가기'
+                  : '내용 확인'}
               </Link>
               {!item.isRead && (
                 <button

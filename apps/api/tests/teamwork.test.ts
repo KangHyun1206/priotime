@@ -515,8 +515,56 @@ describe('PM 승인·담당·종료·동료 평가', () => {
     ).body.data.members.find(
       (person: { id: string }) => person.id === memberId,
     );
-    expect([0, 100]).toContain(reputation.battery);
-    expect(reputation.reviewCount).toBe(1);
+    expect(reputation.battery).toBeNull();
+    expect(reputation.reviewCount).toBe(0);
+    expect((await b.get('/api/social/reputation')).body.data).toEqual({
+      battery: null,
+      reviewCount: 0,
+      reviewerCount: 0,
+    });
+    expect(
+      (
+        await change(b, `${base}/team/reviews`, {
+          targetId: ownerId,
+          scores: [7, 7, 7, 7, 7, 7],
+        })
+      ).status,
+    ).toBe(201);
+    expect((await b.get('/api/social/reputation')).body.data.reviewCount).toBe(
+      0,
+    );
+    const thirdId = (await User.findOne({ handle: 'social_stranger' }))!.id;
+    for (const [agent, targetId] of [
+      [a, thirdId],
+      [b, thirdId],
+      [c, ownerId],
+    ] as const)
+      expect(
+        (
+          await change(agent, `${base}/team/reviews`, {
+            targetId,
+            scores: [5, 5, 5, 5, 5, 5],
+          })
+        ).status,
+      ).toBe(201);
+    expect((await b.get('/api/social/reputation')).body.data.reviewCount).toBe(
+      0,
+    );
+    expect(
+      (
+        await change(c, `${base}/team/reviews`, {
+          targetId: memberId,
+          scores: [10, 10, 10, 10, 10, 10],
+        })
+      ).status,
+    ).toBe(201);
+    const published = (
+      await b.get(`${base}/collaboration`)
+    ).body.data.members.find(
+      (person: { id: string }) => person.id === memberId,
+    );
+    expect([50, 100]).toContain(published.battery);
+    expect(published.reviewCount).toBe(2);
     expect(
       (await a.get('/api/projects?status=completed')).body.data.some(
         (p: { id: string }) => p.id === ended.body.data.id,
@@ -529,21 +577,41 @@ describe('개인 프로젝트 메모·동료 개인 메시지', () => {
     const owner = (await User.findOne({ handle: 'social_owner' }))!;
     const member = (await User.findOne({ handle: 'social_member' }))!;
     const stranger = (await User.findOne({ handle: 'social_stranger' }))!;
+    await PeerReview.deleteMany({ targetId: owner._id });
+    const projects = await Promise.all(
+      [member, member, stranger].map(async (reviewer) => {
+        const project = await Project.create({
+          title: '평가 완료 프로젝트',
+          ownerId: owner._id,
+          memberIds: [reviewer._id],
+          status: 'completed',
+          completedAt: new Date(),
+          reviewParticipantIds: [owner._id, reviewer._id],
+        });
+        await PeerReview.create({
+          projectId: project._id,
+          reviewerId: owner._id,
+          targetId: reviewer._id,
+          scores: [5, 5, 5, 5, 5, 5],
+        });
+        return project;
+      }),
+    );
     await PeerReview.insertMany([
       {
-        projectId: new mongoose.Types.ObjectId(),
+        projectId: projects[0]!._id,
         reviewerId: member._id,
         targetId: owner._id,
         scores: [10, 10, 10, 10, 10, 10],
       },
       {
-        projectId: new mongoose.Types.ObjectId(),
+        projectId: projects[1]!._id,
         reviewerId: member._id,
         targetId: owner._id,
         scores: [1, 1, 1, 1, 1, 1],
       },
       {
-        projectId: new mongoose.Types.ObjectId(),
+        projectId: projects[2]!._id,
         reviewerId: stranger._id,
         targetId: owner._id,
         scores: [10, 10, 10, 10, 10, 10],

@@ -605,6 +605,7 @@ export function ProjectDetailPage() {
           : '변경사항이 저장되었습니다.',
       );
       void client.invalidateQueries({ queryKey: ['team', projectId] });
+      void client.invalidateQueries({ queryKey: ['inbox'] });
     },
     onError: (error) => {
       if (error instanceof ApiClientError && error.code === 'VERSION_CONFLICT')
@@ -821,6 +822,11 @@ export function ProjectDetailPage() {
           {project.status === 'completed'
             ? '종료된 프로젝트입니다. 아래에서 동료 평가를 진행하세요.'
             : '보관된 프로젝트입니다. 복구하면 다시 작업을 관리할 수 있습니다.'}
+          {project.status === 'completed' && (
+            <Link className="text-link" to="#peer-reviews">
+              동료 평가하러 가기
+            </Link>
+          )}
         </div>
       )}
       <section className="project-stats" aria-label="프로젝트 진행 상황">

@@ -44,7 +44,7 @@ export const replanRequestSchema = z.strictObject({
   instruction: z
     .string()
     .trim()
-    .min(10, '바꾸려는 방향을 10자 이상 설명하세요.')
+    .min(2, '바꾸려는 내용을 2자 이상 입력하세요.')
     .max(3000),
   expectedVersion: z.number().int().nonnegative(),
 });

@@ -279,7 +279,7 @@ test('PM 승인·담당 스티커·개인 메모·동료 메시지·종료 평�
     ).toBeVisible();
     await expect(
       page.getByRole('button', {
-        name: `${member} 배터리 100% 안내`,
+        name: `${member} 배터리 평가 없음 안내`,
         exact: true,
       }),
     ).toBeVisible();
@@ -290,6 +290,13 @@ test('PM 승인·담당 스티커·개인 메모·동료 메시지·종료 평�
     await expect(
       guest.getByRole('button', { name: '화면 완성 편집', exact: true }),
     ).toHaveCount(0);
+    const guestForm = guest.locator('.peer-review');
+    await expect(guestForm.getByRole('slider')).toHaveCount(6);
+    await guestForm.getByRole('checkbox').check();
+    await guestForm
+      .getByRole('button', { name: '평가 제출', exact: true })
+      .click();
+    await expect(guestForm).toHaveCount(0);
     await page.goto('/app/people');
     await expect(
       page.getByRole('button', {

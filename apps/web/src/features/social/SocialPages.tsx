@@ -37,12 +37,12 @@ export function PeoplePage() {
   });
   const action = useMutation({
     mutationFn: (run: () => Promise<void>) => run(),
-    onSuccess: async () => {
+    onSuccess: () => {
       setNotice('처리했습니다. 목록이 갱신되었습니다.');
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['social'] }),
-        client.invalidateQueries({ queryKey: ['projects'] }),
-      ]);
+      void client.invalidateQueries({ queryKey: ['social'] });
+      void client.invalidateQueries({ queryKey: ['projects'] });
+      void client.invalidateQueries({ queryKey: ['inbox'] });
+      void client.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
   const run = (task: () => Promise<void>) => {

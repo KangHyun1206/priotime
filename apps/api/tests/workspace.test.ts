@@ -248,6 +248,11 @@ describe('통합 대시보드와 개인 알림함', () => {
       )
     ).body.data;
     expect(
+      (await notifications(a)).items.some(
+        (item) => item.id === `request:${created.id}:${pending.id}`,
+      ),
+    ).toBe(false);
+    expect(
       (await notifications(b)).items.some(
         (item) =>
           item.title === '요청 처리 결과' && item.detail.includes('수락'),
@@ -260,11 +265,71 @@ describe('통합 대시보드와 개인 알림함', () => {
       })
     ).body.data;
     expect(current.status).toBe('completed');
+    const ownerId = (await User.findOne({ handle: 'social_owner' }))!.id;
+    for (const agent of [a, b]) {
+      const reminder = (await notifications(agent)).items.find(
+        (item) => item.id === `review:${created.id}`,
+      );
+      expect(reminder?.href).toBe(`/app/projects/${created.id}#peer-reviews`);
+    }
+    expect(
+      (
+        await change(b, `${base}/team/reviews`, {
+          targetId: ownerId,
+          scores: [5, 5, 5, 5, 5, 5],
+        })
+      ).status,
+    ).toBe(201);
     expect(
       (await notifications(b)).items.some(
+        (item) => item.id === `review:${created.id}`,
+      ),
+    ).toBe(false);
+    expect(
+      (await notifications(a)).items.some(
         (item) => item.title === '프로젝트 종료·동료 평가',
       ),
     ).toBe(true);
+  });
+  it('읽지 않은 초대도 수락·만료되면 알림에서 사라진다', async () => {
+    const created = await project();
+    const base = `/api/projects/${created.id}`;
+    await change(a, `${base}/collaboration/invitations`, {
+      handle: 'social_member',
+    });
+    const invite = (await Invitation.findOne({ projectId: created.id }))!;
+    expect(
+      (await notifications(b)).items.some((item) =>
+        item.id.startsWith(`invite:${invite.id}:`),
+      ),
+    ).toBe(true);
+    await change(
+      b,
+      `/api/social/invitations/${invite.id}`,
+      { accept: true },
+      'patch',
+    );
+    expect(
+      (await notifications(b)).items.some((item) =>
+        item.id.startsWith(`invite:${invite.id}:`),
+      ),
+    ).toBe(false);
+    await change(a, `${base}/collaboration/invitations`, {
+      handle: 'social_stranger',
+    });
+    const expired = (await Invitation.findOne({
+      projectId: created.id,
+      status: 'pending',
+    }))!;
+    await Invitation.updateOne(
+      { _id: expired._id },
+      { expiresAt: new Date(0) },
+    );
+    expect(
+      (await notifications(c)).items.some((item) =>
+        item.id.startsWith(`invite:${expired.id}:`),
+      ),
+    ).toBe(false);
   });
   it('버전 충돌로 실패한 변경에는 이벤트가 저장되지 않는다', async () => {
     const created = await project();

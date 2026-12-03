@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { z } from 'zod';
 import { teamResponseSchema, projectResponseSchema } from '@priotime/shared';
 import { apiRequest } from '../../lib/api-client';
 import { socialRead } from './api';
@@ -22,7 +23,7 @@ export function useTeamAction(projectId: string) {
       method = 'POST',
     }: {
       path: string;
-      body: object;
+      body: Record<string, unknown>;
       method?: 'POST' | 'PATCH' | 'DELETE';
     }) =>
       projectResponseSchema.parse(
@@ -33,13 +34,40 @@ export function useTeamAction(projectId: string) {
           })
         ).json(),
       ).data,
-    onSuccess: async (project) => {
+    onSuccess: (project, action) => {
       client.setQueryData(projectKey(projectId), project);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['team', projectId] }),
-        client.invalidateQueries({ queryKey: ['social'] }),
-        client.invalidateQueries({ queryKey: ['projects', 'list'] }),
-      ]);
+      client.setQueryData<z.infer<typeof teamResponseSchema>>(
+        teamKey(projectId),
+        (current) => {
+          if (!current) return current;
+          const decision = action.body.decision;
+          const status =
+            decision === 'accept'
+              ? 'accepted'
+              : decision === 'reject'
+                ? 'rejected'
+                : decision === 'cancel'
+                  ? 'cancelled'
+                  : undefined;
+          return {
+            ...current,
+            data: {
+              ...current.data,
+              version: project.version,
+              requests: current.data.requests.map((request) =>
+                status && action.path === `/requests/${request.id}`
+                  ? { ...request, status }
+                  : request,
+              ),
+            },
+          };
+        },
+      );
+      void client.invalidateQueries({ queryKey: ['team', projectId] });
+      void client.invalidateQueries({ queryKey: ['social'] });
+      void client.invalidateQueries({ queryKey: ['projects', 'list'] });
+      void client.invalidateQueries({ queryKey: ['inbox'] });
+      void client.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: () => {
       void client.invalidateQueries({ queryKey: projectKey(projectId) });

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   applyReplanSchema,
   replanProblems,
+  replanRequestSchema,
   type PublicTask,
   type ReplanChange,
 } from '@priotime/shared';
@@ -93,7 +94,7 @@ describe('기존 프로젝트 변경안 검증과 모델 경계', () => {
       applyReplanSchema.safeParse({ expectedVersion: 0, changes: [] }).success,
     ).toBe(false);
   });
-  it('잘못된 참조·추측 날짜·추가 필드·큰 결과를 거부한다', async () => {
+  it('추측 날짜를 복구하고 잘못된 참조를 제외하며 보호 필드와 큰 응답은 거부한다', async () => {
     const valid = JSON.parse(
       await testReplanProvider(context, {
         signal: new AbortController().signal,
@@ -108,7 +109,7 @@ describe('기존 프로젝트 변경안 검증과 모델 경계', () => {
           project: { ...valid.project, dueDate: '2030-01-01' },
         }),
         context,
-      ),
+      )?.project.dueDate,
     ).toBeNull();
     expect(
       validateReplan(JSON.stringify(valid), {
@@ -129,8 +130,42 @@ describe('기존 프로젝트 변경안 검증과 모델 경계', () => {
           ],
         }),
         context,
-      ),
-    ).toBeNull();
+      )?.changes,
+    ).toEqual([]);
+  });
+  it('짧은 요청과 일부 보호 항목을 포함한 제안도 가능한 변경을 반환한다', async () => {
+    expect(
+      replanRequestSchema.safeParse({ instruction: '정리', expectedVersion: 0 })
+        .success,
+    ).toBe(true);
+    const done = task({ status: 'DONE' });
+    const raw = JSON.parse(
+      await testReplanProvider(context, {
+        signal: new AbortController().signal,
+        repair: false,
+      }),
+    );
+    raw.changes.push({
+      action: 'remove',
+      taskId: done.id,
+      reason: '전체 정리',
+    });
+    const provider = vi.fn().mockResolvedValue(JSON.stringify(raw));
+    const result = await planRevision({ ...context, tasks: [done] }, provider);
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(result.changes).toHaveLength(2);
+    expect(result.warnings.join(' ')).toContain('완료 이력 보호');
+    expect(replanProblems([done], result.changes)).toEqual([]);
+    raw.project = context.project;
+    raw.changes = [
+      { action: 'remove', taskId: done.id, reason: '완료 작업 정리' },
+    ];
+    const protectedOnly = validateReplan(JSON.stringify(raw), {
+      ...context,
+      tasks: [done],
+    });
+    expect(protectedOnly?.changes).toEqual([]);
+    expect(protectedOnly?.warnings.join(' ')).toContain('완료 이력 보호');
   });
   it('잘못된 모델 JSON은 한 번 재시도하고 정상 결과만 반환한다', async () => {
     const raw = await testReplanProvider(context, {

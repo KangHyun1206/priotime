@@ -447,10 +447,27 @@ test('배터리 색상 아이콘·무평가 빈 표시·도움말과 다크모�
       expectedVersion: project.version,
       confirmed: true,
     });
-    for (const colleague of colleagues.filter(
-      (person) => person.score !== null,
-    ))
-      await mutate(page, `/api/projects/${project.id}/team/reviews`, {
+    const ownerId = (await (await page.request.get('/api/auth/me')).json()).data
+      .id;
+    for (const [index, colleague] of colleagues.entries()) {
+      if (colleague.score === null) continue;
+      const pairProject = await mutate(page, '/api/projects', {
+        title: '전원 평가 완료 프로젝트',
+      });
+      await joinViaApi(
+        page,
+        contexts[index]!.request,
+        colleague.handle,
+        pairProject.id,
+      );
+      const pair = (
+        await (await page.request.get(`/api/projects/${pairProject.id}`)).json()
+      ).data;
+      await mutate(page, `/api/projects/${pair.id}/team/complete`, {
+        expectedVersion: pair.version,
+        confirmed: true,
+      });
+      await mutate(page, `/api/projects/${pair.id}/team/reviews`, {
         targetId: colleague.id,
         scores:
           colleague.score === 100
@@ -459,6 +476,15 @@ test('배터리 색상 아이콘·무평가 빈 표시·도움말과 다크모�
               ? [1, 1, 1, 1, 1, 1]
               : [5, 6, 5, 6, 5, 6],
       });
+      await api(
+        contexts[index]!.request,
+        `/api/projects/${pair.id}/team/reviews`,
+        {
+          targetId: ownerId,
+          scores: [5, 5, 5, 5, 5, 5],
+        },
+      );
+    }
     await page.goto('/app/people');
     for (const colleague of colleagues) {
       const label = `${colleague.handle} 배터리 ${colleague.score == null ? '평가 없음' : `${colleague.score}%`} 안내`;

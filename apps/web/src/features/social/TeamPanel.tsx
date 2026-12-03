@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import type { z } from 'zod';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   reviewCriteria,
+  teamResponseSchema,
   type ProjectDetail,
   type Person,
 } from '@priotime/shared';
@@ -52,6 +55,7 @@ function display(value: unknown): string {
 }
 
 export function TeamPanel({ project }: { project: ProjectDetail }) {
+  const navigate = useNavigate();
   const collaboration = useCollaboration(project.id);
   const team = useTeam(project.id);
   const user = useCurrentUser();
@@ -264,15 +268,16 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
         </button>
       )}
       {project.status === 'completed' && (
-        <>
+        <div id="peer-reviews">
           <p>
             종료일: {project.completedAt?.slice(0, 10)}. 작업과 참여자는 종료
             시점으로 고정됩니다. 동료별 6항목을 1~10점으로 한 번씩 평가할 수
             있습니다.
           </p>
           <p>
-            배터리 = (받은 모든 평가의 6항목 평균 − 1) ÷ 9 × 100. 평가 전에는
-            ‘평가 없음’으로 표시합니다.
+            참여자 전원이 다른 동료의 평가를 모두 제출한 뒤 이 프로젝트의 평가를
+            배터리에 한꺼번에 반영합니다. 그 전에는 점수와 평가 인원에 반영하지
+            않습니다. 제출자별 점수는 공개하지 않습니다.
           </p>
           {targets.length === 0 && <p>평가할 동료가 없습니다.</p>}
           {targets.map((target) =>
@@ -286,7 +291,7 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
               />
             ),
           )}
-        </>
+        </div>
       )}
       {confirmation && (
         <Modal
@@ -369,7 +374,12 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
                   path: '/complete',
                   body: { expectedVersion: project.version, confirmed: true },
                 },
-                { onSuccess: () => setClosing(false) },
+                {
+                  onSuccess: () => {
+                    setClosing(false);
+                    navigate(`/app/projects/${project.id}#peer-reviews`);
+                  },
+                },
               )
             }
           >
@@ -396,11 +406,26 @@ function PeerReviewForm({
         targetId: target.id,
         scores,
       }),
-    onSuccess: async () => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: teamKey(projectId) }),
-        client.invalidateQueries({ queryKey: ['social'] }),
-      ]);
+    onSuccess: () => {
+      client.setQueryData<z.infer<typeof teamResponseSchema>>(
+        teamKey(projectId),
+        (current) =>
+          current
+            ? {
+                ...current,
+                data: {
+                  ...current.data,
+                  reviewedIds: [
+                    ...new Set([...current.data.reviewedIds, target.id]),
+                  ],
+                },
+              }
+            : current,
+      );
+      void client.invalidateQueries({ queryKey: teamKey(projectId) });
+      void client.invalidateQueries({ queryKey: ['social'] });
+      void client.invalidateQueries({ queryKey: ['inbox'] });
+      void client.invalidateQueries({ queryKey: ['my-reputation'] });
     },
   });
   return (
@@ -456,7 +481,7 @@ function PeerReviewForm({
         className="button primary"
         disabled={!confirmed || mutation.isPending}
       >
-        평가 제출
+        {mutation.isPending ? '평가 제출 중…' : '평가 제출'}
       </button>
       <SocialError error={mutation.error} />
     </form>

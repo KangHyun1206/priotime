@@ -8,12 +8,7 @@ import { User } from '../../db/models/user.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { messageInputSchema, noteInputSchema } from '@priotime/shared';
-import {
-  PersonalNote,
-  Message,
-  reputation,
-  PeerReview,
-} from '../../db/models/teamwork.js';
+import { PersonalNote, Message, reputation } from '../../db/models/teamwork.js';
 import { Friendship } from '../../db/models/social.js';
 import { Project } from '../../db/models/project.js';
 import { findAccessibleProject } from '../auth/ownership.js';
@@ -25,8 +20,7 @@ export function createWorkspaceRouter() {
   router.get('/reputation', async (_req, res) => {
     const id = res.locals.user!.id;
     const scores = (await reputation([id])).get(id)!;
-    const reviewers = await PeerReview.distinct('reviewerId', { targetId: id });
-    res.json({ data: { ...scores, reviewerCount: reviewers.length } });
+    res.json({ data: scores });
   });
   router.use('/notifications', createNotificationsRouter());
   router.get('/dashboard', async (_req, res) => {

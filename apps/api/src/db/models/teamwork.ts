@@ -1,5 +1,6 @@
 import { Schema, model, type Types } from 'mongoose';
 import { batteryScore } from '@priotime/shared';
+import { Project } from './project.js';
 
 interface NoteRecord {
   projectId: Types.ObjectId;
@@ -66,10 +67,56 @@ reviewSchema.index(
 reviewSchema.index({ targetId: 1 });
 export const PeerReview = model<PeerReviewRecord>('PeerReview', reviewSchema);
 
-export async function reputation(ids: string[]) {
+// 공개 여부를 현재 제출 내역에서 계산해 마지막 동시 제출에도 누락 없이 반영합니다.
+export async function publishedReviews(ids: string[]) {
   const reviews = await PeerReview.find({ targetId: { $in: ids } })
-    .select('targetId scores')
+    .select('projectId reviewerId targetId scores')
     .lean();
+  if (!reviews.length) return [];
+  const projectIds = [
+    ...new Set(reviews.map((review) => review.projectId.toString())),
+  ];
+  const [projects, submissions] = await Promise.all([
+    Project.find({ _id: { $in: projectIds }, status: 'completed' })
+      .select('reviewParticipantIds')
+      .lean(),
+    PeerReview.find({ projectId: { $in: projectIds } })
+      .select('projectId reviewerId targetId scores')
+      .lean(),
+  ]);
+  const pairs = new Set(
+    submissions.map(
+      (review) => `${review.projectId}:${review.reviewerId}:${review.targetId}`,
+    ),
+  );
+  const published = new Set(
+    projects
+      .filter((project) => {
+        const participants = [
+          ...new Set((project.reviewParticipantIds ?? []).map(String)),
+        ];
+        return (
+          participants.length > 1 &&
+          participants.every((reviewer) =>
+            participants.every(
+              (target) =>
+                reviewer === target ||
+                pairs.has(`${project._id}:${reviewer}:${target}`),
+            ),
+          )
+        );
+      })
+      .map((project) => project._id.toString()),
+  );
+  return submissions.filter(
+    (review) =>
+      published.has(review.projectId.toString()) &&
+      ids.includes(review.targetId.toString()),
+  );
+}
+
+export async function reputation(ids: string[]) {
+  const reviews = await publishedReviews(ids);
   return new Map(
     ids.map((id) => {
       const received = reviews.filter(
@@ -77,7 +124,13 @@ export async function reputation(ids: string[]) {
       );
       return [
         id,
-        { battery: batteryScore(received), reviewCount: received.length },
+        {
+          battery: batteryScore(received),
+          reviewCount: received.length,
+          reviewerCount: new Set(
+            received.map((review) => review.reviewerId.toString()),
+          ).size,
+        },
       ] as const;
     }),
   );
