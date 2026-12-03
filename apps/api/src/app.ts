@@ -77,7 +77,7 @@ export function createApp(
   app.use('/api/projects', createProjectsRouter(ai));
   app.use('/api/social', requireAuth);
   if (auth) app.use('/api/social', csrfProtection(auth.origin));
-  app.use('/api/social', createSocialRouter());
+  app.use('/api/social', createSocialRouter(auth?.socialRequestLimit));
   app.use('/api/ai', requireAuth);
   if (auth) app.use('/api/ai', csrfProtection(auth.origin));
   app.use('/api/ai', createAiRouter(ai));

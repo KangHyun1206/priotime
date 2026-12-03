@@ -16,6 +16,7 @@ export interface AuthOptions {
   secureCookies: boolean;
   authRequestLimit?: number;
   sessionRequestLimit?: number;
+  socialRequestLimit?: number;
 }
 export const SESSION_COOKIE = 'priotime.sid';
 export const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;

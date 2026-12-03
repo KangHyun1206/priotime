@@ -31,7 +31,7 @@ function duplicate(error: unknown) {
   );
 }
 
-export function createSocialRouter() {
+export function createSocialRouter(requestLimit = 600) {
   const router = Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -41,7 +41,7 @@ export function createSocialRouter() {
   router.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: 600,
+      limit: requestLimit,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       message: {

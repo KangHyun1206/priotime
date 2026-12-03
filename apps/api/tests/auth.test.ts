@@ -294,10 +294,13 @@ describe('실제 MongoDB 인증 및 세션', () => {
         sessionSecret: 'test-only-session-secret-at-least-32-characters',
         secureCookies: false,
         authRequestLimit: 1,
+        socialRequestLimit: 1,
       },
     );
     const agent = request.agent(restricted);
     expect((await post(agent, '/api/auth/login', person)).status).toBe(200);
+    expect((await agent.get('/api/social/friends')).status).toBe(200);
+    expect((await agent.get('/api/social/friends')).status).toBe(429);
     const limited = await post(agent, '/api/auth/login', person);
     expect(limited.status).toBe(429);
     expect(limited.headers['retry-after']).toBeDefined();
