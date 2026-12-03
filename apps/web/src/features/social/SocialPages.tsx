@@ -153,7 +153,11 @@ export function PeoplePage() {
           <p>동료와 대기 중인 요청이 없습니다.</p>
         )}
         {friends.data?.data.map((relation) => (
-          <div className="social-row" key={relation.id}>
+          <div
+            id={`colleague-${relation.id}`}
+            className="social-row"
+            key={relation.id}
+          >
             <span>
               <strong>{relation.user.displayName}</strong> @
               {relation.user.handle} <Battery person={relation.user} />
@@ -247,7 +251,11 @@ export function PeoplePage() {
           <p>대기 중인 프로젝트 초대가 없습니다.</p>
         )}
         {invitations.data?.data.map((invite) => (
-          <div className="social-row" key={invite.id}>
+          <div
+            id={`invitation-${invite.id}`}
+            className="social-row"
+            key={invite.id}
+          >
             <span>
               <strong>{invite.projectTitle}</strong>
               <small>

@@ -54,4 +54,10 @@ describe('작업 트리의 검색·상태 필터', () => {
     expect(childProgress([])).toBe(0);
     expect(childProgress([a, { ...b, weight: 2 }])).toBe(33);
   });
+  it('알림의 대상 작업은 검색·상태 필터에 가려져도 부모와 함께 표시한다', () => {
+    const groups = visibleTaskGroups([root, a, b], '없는 제목', 'TODO', a.id);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.parent).toEqual(root);
+    expect(groups[0]?.children).toEqual([a]);
+  });
 });

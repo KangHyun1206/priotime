@@ -5,11 +5,13 @@ export function visibleTaskGroups(
   tasks: readonly PublicTask[],
   search: string,
   status: StatusFilter,
+  pinnedId?: string,
 ) {
   const text = search.trim().toLocaleLowerCase('ko-KR');
   const matches = (task: PublicTask) =>
-    (status === 'all' || task.status === status) &&
-    task.title.toLocaleLowerCase('ko-KR').includes(text);
+    task.id === pinnedId ||
+    ((status === 'all' || task.status === status) &&
+      task.title.toLocaleLowerCase('ko-KR').includes(text));
   const sorted = [...tasks].sort(
     (a, b) => a.order - b.order || a.id.localeCompare(b.id),
   );

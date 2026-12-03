@@ -15,6 +15,15 @@ import { socialWrite } from './api';
 import { SocialError } from './SocialError';
 import './workspace.css';
 
+function useRefreshNotificationTarget() {
+  const client = useQueryClient();
+  return () => {
+    void client.invalidateQueries({ queryKey: ['projects', 'detail'] });
+    void client.invalidateQueries({ queryKey: ['team'] });
+    void client.invalidateQueries({ queryKey: ['social'] });
+  };
+}
+
 function useReadNotifications() {
   const client = useQueryClient();
   return useMutation({
@@ -33,6 +42,7 @@ export function InvitationBadge() {
   ) : null;
 }
 export function NotificationHub() {
+  const refreshTarget = useRefreshNotificationTarget();
   const location = useLocation();
   const user = useCurrentUser();
   const query = useNotifications();
@@ -55,7 +65,10 @@ export function NotificationHub() {
           <Link
             className="button primary"
             to={review.href}
-            onClick={() => setDismissed((ids) => [...ids, review.id])}
+            onClick={() => {
+              refreshTarget();
+              setDismissed((ids) => [...ids, review.id]);
+            }}
           >
             동료 평가하러 가기
           </Link>
@@ -203,6 +216,7 @@ function NotificationRows({
   onRead: (id: string) => void;
   onNavigate?: () => void;
 }) {
+  const refreshTarget = useRefreshNotificationTarget();
   return (
     <div className="notification-list">
       {!items.length && <p>표시할 알림이 없습니다.</p>}
@@ -235,6 +249,7 @@ function NotificationRows({
                 className="text-link"
                 to={item.href}
                 onClick={() => {
+                  refreshTarget();
                   if (!item.isRead) onRead(item.id);
                   onNavigate?.();
                 }}

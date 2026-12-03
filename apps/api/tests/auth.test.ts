@@ -140,6 +140,14 @@ describe('실제 MongoDB 인증 및 세션', () => {
     const cookies = String(loggedIn.headers['set-cookie']);
     expect(cookies).toContain('HttpOnly');
     expect(cookies).toContain('SameSite=Lax');
+    const expires = /Expires=([^;]+)/i.exec(cookies)?.[1];
+    expect(expires).toBeDefined();
+    expect(new Date(expires!).valueOf() - Date.now()).toBeGreaterThan(
+      6.9 * 86400000,
+    );
+    expect(new Date(expires!).valueOf() - Date.now()).toBeLessThanOrEqual(
+      7 * 86400000,
+    );
     expect((await agent.get('/api/auth/me')).body.data.email).toBe(
       person.email,
     );

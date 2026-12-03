@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { messagesResponseSchema, type Person } from '@priotime/shared';
 import { Modal } from '../projects/forms';
@@ -16,6 +17,10 @@ export function Messenger({
   onClose: () => void;
 }) {
   const user = useCurrentUser();
+  const location = useLocation();
+  const targetId = /^#message-[a-f0-9]{24}$/i.test(location.hash)
+    ? location.hash.slice(9)
+    : null;
   const client = useQueryClient();
   const lastRead = useRef('');
   const [text, setText] = useState('');
@@ -71,6 +76,36 @@ export function Messenger({
       setExhausted(result.data.length < 50);
     },
   });
+  const {
+    mutate: loadHistory,
+    isPending: loadingHistory,
+    isError: historyFailed,
+  } = history;
+  const oldestId = messages[0]?.id;
+  const targetFound = messages.some((message) => message.id === targetId);
+  useEffect(() => {
+    if (
+      targetId &&
+      !targetFound &&
+      oldestId &&
+      query.isSuccess &&
+      messages.length >= 50 &&
+      !exhausted &&
+      !loadingHistory &&
+      !historyFailed
+    )
+      loadHistory();
+  }, [
+    targetId,
+    targetFound,
+    oldestId,
+    query.isSuccess,
+    messages.length,
+    exhausted,
+    loadingHistory,
+    historyFailed,
+    loadHistory,
+  ]);
   return (
     <Modal
       title={`동료 메시지 · ${colleague.displayName}`}
@@ -101,6 +136,7 @@ export function Messenger({
         {!query.isPending && !messages.length && <p>아직 메시지가 없습니다.</p>}
         {messages.map((message) => (
           <div
+            id={`message-${message.id}`}
             key={message.id}
             className={`message-bubble ${message.senderId === user.data?.id ? 'message-mine' : ''}`}
           >

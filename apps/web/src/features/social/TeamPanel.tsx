@@ -127,7 +127,11 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
               (person) => person.id === request.requesterId,
             );
             return (
-              <article className="approval-card" key={request.id}>
+              <article
+                id={`request-${request.id}`}
+                className="approval-card"
+                key={request.id}
+              >
                 <h4>
                   {kindNames[request.kind]} · {task?.title ?? '삭제된 작업'}
                 </h4>
@@ -234,7 +238,7 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
               .slice(-20)
               .reverse()
               .map((request) => (
-                <p key={request.id}>
+                <p id={`request-${request.id}`} key={request.id}>
                   {project.tasks.find((task) => task.id === request.taskId)
                     ?.title ?? '제외된 작업'}{' '}
                   · {kindNames[request.kind]} ·{' '}

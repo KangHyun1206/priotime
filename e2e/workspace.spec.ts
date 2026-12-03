@@ -131,6 +131,13 @@ async function openInbox(page: Page) {
     .click();
 }
 
+async function expectNotificationTarget(page: Page, id: string) {
+  const target = page.locator(`[id="${id}"]`);
+  await expect(target).toBeFocused();
+  await expect(target).toHaveClass(/navigation-target/);
+  await expect(target).toBeInViewport();
+}
+
 test('여러 프로젝트 우선순위·담당 범위·프로젝트 필터와 작업 바로가기', async ({
   page,
   browser,
@@ -289,6 +296,25 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
         exact: true,
       }),
     ).toBeVisible();
+    await openInbox(guest);
+    dialog = guest.getByRole('dialog', { name: '알림', exact: true });
+    const colleagueLink = dialog.getByRole('link', {
+      name: '내용 확인',
+      exact: true,
+    });
+    const colleagueTarget = (await colleagueLink.getAttribute('href'))!.split(
+      '#',
+    )[1]!;
+    await colleagueLink.click();
+    await expectNotificationTarget(guest, colleagueTarget);
+    // 같은 URL의 같은 알림을 다시 눌러도 해당 위치로 돌아옵니다.
+    await guest.evaluate(() => window.scrollTo(0, 0));
+    await openInbox(guest);
+    await guest
+      .getByRole('dialog', { name: '알림', exact: true })
+      .getByRole('link', { name: '내용 확인', exact: true })
+      .click();
+    await expectNotificationTarget(guest, colleagueTarget);
     await guest.getByRole('button', { name: '동료 수락', exact: true }).click();
     let project = await mutate(page, '/api/projects', {
       title: '알림 프로젝트',
@@ -298,7 +324,7 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
       `/api/projects/${project.id}/collaboration/invitations`,
       { handle: member },
     );
-    await guest.reload();
+    await guest.goto('/app/dashboard');
     const mobile = (guest.viewportSize()?.width ?? 1280) <= 760;
     if (mobile)
       await guest
@@ -324,7 +350,7 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
       }),
     ).toBeVisible();
     await accessible(guest);
-    await dialog
+    const invitationLink = dialog
       .locator('.notification-row')
       .filter({
         has: guest.getByRole('heading', {
@@ -332,9 +358,13 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
           exact: true,
         }),
       })
-      .getByRole('link', { name: '내용 확인', exact: true })
-      .click();
+      .getByRole('link', { name: '내용 확인', exact: true });
+    const invitationTarget = (await invitationLink.getAttribute('href'))!.split(
+      '#',
+    )[1]!;
+    await invitationLink.click();
     await expect(dialog).not.toBeVisible();
+    await expectNotificationTarget(guest, invitationTarget);
     await guest
       .getByRole('button', { name: '프로젝트 참여', exact: true })
       .click();
@@ -345,16 +375,31 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
     await mutate(page, `/api/social/messages/${memberId}`, {
       text: '알림에서 이 대화를 바로 열어주세요.',
     });
+    await Promise.all(
+      Array.from({ length: 52 }, (_, index) =>
+        mutate(page, `/api/social/messages/${memberId}`, {
+          text: `후속 메시지 ${index}`,
+        }),
+      ),
+    );
     await openInbox(guest);
     dialog = guest.getByRole('dialog', { name: '알림', exact: true });
     await dialog.getByRole('button', { name: '메시지', exact: true }).click();
-    await dialog.getByRole('link', { name: '내용 확인', exact: true }).click();
+    const messageLink = dialog
+      .locator('.notification-row')
+      .filter({ hasText: '알림에서 이 대화를 바로 열어주세요.' })
+      .getByRole('link', { name: '내용 확인', exact: true });
+    const messageTarget = (await messageLink.getAttribute('href'))!.split(
+      '#',
+    )[1]!;
+    await messageLink.click();
     await expect(guest).toHaveURL(new RegExp(`chat=${ownerId}`));
     await expect(
       guest
         .getByRole('log')
         .getByText('알림에서 이 대화를 바로 열어주세요.', { exact: true }),
     ).toBeVisible();
+    await expectNotificationTarget(guest, messageTarget);
     await guest.getByRole('button', { name: '닫기', exact: true }).click();
     project = (
       await (await page.request.get(`/api/projects/${project.id}`)).json()
@@ -388,6 +433,14 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
         type: 'jpeg',
       });
     await dialog
+      .locator('.notification-row')
+      .filter({ hasText: '작업 담당자 변경' })
+      .getByRole('link', { name: '내용 확인', exact: true })
+      .click();
+    await expectNotificationTarget(guest, `task-${project.tasks[1].id}`);
+    await openInbox(guest);
+    dialog = guest.getByRole('dialog', { name: '알림', exact: true });
+    await dialog
       .getByRole('button', { name: '모두 읽음', exact: true })
       .click();
     await dialog
@@ -400,6 +453,59 @@ test('초대·동료 배지·메시지와 이벤트 알림·읽음 유지', asyn
         exact: true,
       }),
     ).toBeVisible();
+    project = (
+      await (await page.request.get(`/api/projects/${project.id}`)).json()
+    ).data;
+    await mutate(
+      guest,
+      `/api/projects/${project.id}/tasks/${project.tasks[1].id}`,
+      { status: 'DONE', expectedVersion: project.version },
+      'PATCH',
+    );
+    await page.goto('/app/dashboard');
+    await page.route(`**/api/projects/${project.id}/team`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await route.continue();
+    });
+    await openInbox(page);
+    const requestLink = page
+      .getByRole('dialog', { name: '알림', exact: true })
+      .locator('.notification-row')
+      .filter({ hasText: 'PM 검토 요청' })
+      .getByRole('link', { name: '내용 확인', exact: true });
+    const requestTarget = (await requestLink.getAttribute('href'))!.split(
+      '#',
+    )[1]!;
+    await requestLink.click();
+    await expectNotificationTarget(page, requestTarget);
+    await page.getByRole('button', { name: '요청 수락', exact: true }).click();
+    await openInbox(guest);
+    const resultLink = guest
+      .getByRole('dialog', { name: '알림', exact: true })
+      .locator('.notification-row')
+      .filter({ hasText: '요청 처리 결과' })
+      .getByRole('link', { name: '내용 확인', exact: true });
+    await resultLink.click();
+    await expectNotificationTarget(guest, requestTarget);
+    await expect(
+      guest
+        .locator('details')
+        .filter({ has: guest.locator(`[id="${requestTarget}"]`) }),
+    ).toHaveAttribute('open', '');
+    project = (
+      await (await page.request.get(`/api/projects/${project.id}`)).json()
+    ).data;
+    await mutate(page, `/api/projects/${project.id}/team/complete`, {
+      confirmed: true,
+      expectedVersion: project.version,
+    });
+    await guest.goto('/app/dashboard');
+    await openInbox(guest);
+    await guest
+      .getByRole('dialog', { name: '알림', exact: true })
+      .getByRole('link', { name: '동료 평가하러 가기', exact: true })
+      .click();
+    await expectNotificationTarget(guest, 'peer-reviews');
   } finally {
     await context.close();
   }

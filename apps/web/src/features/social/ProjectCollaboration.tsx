@@ -35,7 +35,7 @@ export function ProjectCollaboration({
   const colleagues =
     friends.data?.data.filter((item) => item.status === 'accepted') ?? [];
   return (
-    <section className="social-panel">
+    <section id="project-collaboration" className="social-panel">
       <h2>
         함께하는 동료{' '}
         <HelpTip label="참여 권한 안내">

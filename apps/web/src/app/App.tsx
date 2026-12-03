@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { getSystemStatus } from '../lib/api-client';
 import { AppUpdateNotice } from './AppUpdateNotice';
+import { ScrollToTarget } from './ScrollToTarget';
 import {
   NotificationHub,
   InvitationBadge,
@@ -473,6 +474,7 @@ export function App() {
         </header>
         <main id="main" tabIndex={-1}>
           <AppUpdateNotice />
+          <ScrollToTarget />
           <Routes>
             <Route path="/" element={<Welcome />} />
             <Route path="/system" element={<SystemPage />} />

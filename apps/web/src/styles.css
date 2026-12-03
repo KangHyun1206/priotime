@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+.navigation-target {
+  scroll-margin-top: 100px;
+  outline: 3px solid #2563eb;
+  outline-offset: 4px;
+}
+:root[data-theme='dark'] .navigation-target {
+  outline-color: #93c5fd;
+}
+
 :root {
   color-scheme: light;
 }

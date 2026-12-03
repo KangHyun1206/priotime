@@ -106,7 +106,7 @@ export async function notificationFeed(me: string, now = new Date()) {
         kind: 'invitation',
         title: '프로젝트 초대가 도착했습니다',
         detail: `${invite.projectTitle ?? project?.title ?? '프로젝트'} · 수락을 기다리고 있습니다`,
-        href: '/app/people#project-invitations',
+        href: `/app/people#invitation-${invite._id}`,
         createdAt: sentAt.toISOString(),
       });
     } else if (
@@ -122,7 +122,7 @@ export async function notificationFeed(me: string, now = new Date()) {
           project &&
           (project.ownerId.toString() === me ||
             project.memberIds.some((id) => id.toString() === me))
-            ? `/app/projects/${invite.projectId}`
+            ? `/app/projects/${invite.projectId}#project-collaboration`
             : '/app/projects',
         createdAt: invite.updatedAt.toISOString(),
       });
@@ -134,7 +134,7 @@ export async function notificationFeed(me: string, now = new Date()) {
         kind: 'colleague',
         title: '동료 요청이 도착했습니다',
         detail: `${name(relation.requesterId.toString())}님이 동료로 연결하고 싶어합니다.`,
-        href: '/app/people#colleague-requests',
+        href: `/app/people#colleague-${relation._id}`,
         createdAt: relation.updatedAt.toISOString(),
       });
     if (
@@ -146,7 +146,7 @@ export async function notificationFeed(me: string, now = new Date()) {
         kind: 'colleague',
         title: '동료 요청 수락',
         detail: `${name(relation.recipientId.toString())}님이 동료 요청을 수락했습니다.`,
-        href: '/app/people#colleague-requests',
+        href: `/app/people#colleague-${relation._id}`,
         createdAt: relation.updatedAt.toISOString(),
       });
   }
@@ -156,7 +156,7 @@ export async function notificationFeed(me: string, now = new Date()) {
       kind: 'message',
       title: `${name(message.senderId.toString())}님의 메시지`,
       detail: message.text.slice(0, 120),
-      href: `/app/people?chat=${message.senderId}`,
+      href: `/app/people?chat=${message.senderId}#message-${message._id}`,
       createdAt: message.createdAt.toISOString(),
     });
   for (const project of projects)
@@ -177,7 +177,7 @@ export async function notificationFeed(me: string, now = new Date()) {
             kind: 'project',
             title: 'PM 검토 요청',
             detail: `${project.title} · ${project.tasks.find((task) => task.id === request.taskId)?.title ?? '작업'}의 ${request.kind === 'claim' ? '담당 지원' : '변경'} 요청이 도착했습니다.`,
-            href: `/app/projects/${project._id}#team-management`,
+            href: `/app/projects/${project._id}#request-${request.id}`,
             createdAt: request.createdAt,
           });
   for (const project of projects) {
@@ -217,7 +217,11 @@ export async function notificationFeed(me: string, now = new Date()) {
           kind: 'project',
           title: event.title,
           detail: event.detail,
-          href: event.href,
+          href:
+            event.href.includes('#') ||
+            !event.href.startsWith(`/app/projects/${project._id}`)
+              ? event.href
+              : `${event.href}#${event.title === 'PM 권한 변경' ? 'project-collaboration' : 'project-overview'}`,
           createdAt: event.createdAt,
         });
   }

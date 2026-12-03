@@ -43,14 +43,19 @@ export function appendProjectEvents(
         '요청 처리 결과',
         `${next.title} · 요청이 ${request.status === 'accepted' ? '수락' : request.status === 'rejected' ? '거절' : '취소'}되었습니다.`,
         people.includes(request.requesterId)
-          ? `/app/projects/${project.id}#team-management`
+          ? `/app/projects/${project.id}#${next.status === 'active' ? `request-${request.id}` : 'team-management'}`
           : '/app/projects',
       );
       specific = true;
     }
   }
   if (before.ownerId.toString() !== next.ownerId.toString()) {
-    add(people, 'PM 권한 변경', `${next.title}의 PM이 변경되었습니다.`);
+    add(
+      people,
+      'PM 권한 변경',
+      `${next.title}의 PM이 변경되었습니다.`,
+      `/app/projects/${project.id}#project-collaboration`,
+    );
     specific = true;
   }
   for (const id of before.memberIds.map((id) => id.toString()))
@@ -97,12 +102,20 @@ export function appendProjectEvents(
       before.description !== next.description ||
       before.dueDate !== next.dueDate ||
       JSON.stringify(before.tasks) !== JSON.stringify(next.tasks))
-  )
+  ) {
+    const changed = next.tasks.find(
+      (task) =>
+        task.deletedAt === null &&
+        JSON.stringify(before.tasks.find((old) => old.id === task.id)) !==
+          JSON.stringify(task),
+    );
     add(
       people,
       '프로젝트 작업 업데이트',
       `${next.title}의 작업 또는 프로젝트 정보가 변경되었습니다.`,
+      `/app/projects/${project.id}#${changed ? `task-${changed.id}` : 'project-overview'}`,
     );
+  }
   project.events = events.slice(-200);
   project.markModified('events');
 }

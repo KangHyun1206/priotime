@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -568,17 +568,6 @@ export function ProjectDetailPage() {
     staleTime: 0,
     refetchInterval: 10000,
   });
-  const targetAvailable = location.hash.startsWith('#task-')
-    ? Boolean(
-        query.data?.tasks.some((task) => `#task-${task.id}` === location.hash),
-      )
-    : Boolean(query.data?.id);
-  useEffect(() => {
-    if (targetAvailable && location.hash)
-      document
-        .getElementById(location.hash.slice(1))
-        ?.scrollIntoView({ block: 'center' });
-  }, [targetAvailable, location.hash, location.key]);
   const collaboration = useCollaboration(projectId);
   const [replanning, setReplanning] = useState(false);
   const [scheduling, setScheduling] = useState(false);
@@ -631,7 +620,12 @@ export function ProjectDetailPage() {
   const archived = project.status !== 'active';
   const isOwner = collaboration.data?.data.role === 'owner';
   const busy = mutation.isPending;
-  const groups = visibleTaskGroups(project.tasks, search, filter);
+  const groups = visibleTaskGroups(
+    project.tasks,
+    search,
+    filter,
+    location.hash.startsWith('#task-') ? location.hash.slice(6) : undefined,
+  );
   function openEditor(next: Editor) {
     mutation.reset();
     setNotice('');
@@ -829,7 +823,11 @@ export function ProjectDetailPage() {
           )}
         </div>
       )}
-      <section className="project-stats" aria-label="프로젝트 진행 상황">
+      <section
+        id="project-overview"
+        className="project-stats"
+        aria-label="프로젝트 진행 상황"
+      >
         <div className="overall-stat">
           <div className="progress-caption">
             <span>
