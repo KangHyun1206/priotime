@@ -5,6 +5,7 @@ import { useTeam, useTeamAction } from './team-api';
 import { SocialError } from './SocialError';
 import { useCurrentUser } from '../auth/use-auth';
 import './teamwork.css';
+import { PendingLabel } from '../../app/RequestFeedback';
 
 export function TaskOwnership({
   project,
@@ -88,6 +89,11 @@ export function TaskOwnership({
         </button>
       )}
       <SocialError error={action.error} />
+      {action.isPending && (
+        <span role="status">
+          <PendingLabel pending>담당 변경 중…</PendingLabel>
+        </span>
+      )}
     </div>
   );
 }

@@ -27,6 +27,7 @@ function useRefreshNotificationTarget() {
 function useReadNotifications() {
   const client = useQueryClient();
   return useMutation({
+    meta: { pendingLabel: '알림을 정리하고 있어요' },
     mutationFn: (body: object) =>
       socialWrite('/api/social/notifications/read', body),
     onSuccess: () => client.invalidateQueries({ queryKey: ['inbox'] }),

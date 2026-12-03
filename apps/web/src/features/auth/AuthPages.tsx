@@ -21,6 +21,7 @@ import {
 } from '../../lib/api-client';
 import { useCurrentUser } from './use-auth';
 import { safeReturnPath } from './return-path';
+import { PendingLabel } from '../../app/RequestFeedback';
 import { syncSession } from './sync-session';
 import { HandleSettings } from '../social/HandleSettings';
 
@@ -140,7 +141,12 @@ export function LoginPage() {
             {form.formState.errors.password?.message}
           </span>
           <button className="button auth-submit" type="submit">
-            {mutation.isPending ? '로그인하고 있습니다…' : '로그인'}
+            <PendingLabel
+              pending={mutation.isPending}
+              pendingText="로그인하고 있습니다…"
+            >
+              로그인
+            </PendingLabel>
           </button>
         </fieldset>
       </form>
@@ -277,7 +283,12 @@ export function RegisterPage() {
             {form.formState.errors.confirmPassword?.message}
           </span>
           <button className="button auth-submit" type="submit">
-            {mutation.isPending ? '계정을 만들고 있습니다…' : '회원가입'}
+            <PendingLabel
+              pending={mutation.isPending}
+              pendingText="계정을 만들고 있습니다…"
+            >
+              회원가입
+            </PendingLabel>
           </button>
         </fieldset>
       </form>
@@ -389,7 +400,9 @@ export function AccountPage() {
           onClick={() => mutation.mutate()}
         >
           <LogOut size={16} />
-          {mutation.isPending ? '로그아웃 중…' : '로그아웃'}
+          <PendingLabel pending={mutation.isPending} pendingText="로그아웃 중…">
+            로그아웃
+          </PendingLabel>
         </button>
       </section>
     </>

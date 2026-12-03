@@ -61,6 +61,7 @@ import { HelpTip } from '../../app/HelpTip';
 import { ProjectCollaboration } from '../social/ProjectCollaboration';
 import { useCollaboration } from '../social/use-collaboration';
 import { TeamPanel } from '../social/TeamPanel';
+import { PageSkeleton } from '../../app/RequestFeedback';
 import { TaskOwnership } from '../social/TaskOwnership';
 import { ProjectNote } from '../social/ProjectNote';
 import { CreationTabs } from '../ai-planner/CreationTabs';
@@ -225,9 +226,7 @@ export function ProjectsPage() {
         <span>{query.data?.length ?? 0}개의 프로젝트</span>
       </div>
       {query.isPending ? (
-        <p className="status-message" role="status">
-          프로젝트를 불러오고 있습니다…
-        </p>
+        <PageSkeleton label="프로젝트를 불러오고 있습니다…" />
       ) : query.isError ? (
         <Failure
           error={query.error}
@@ -339,6 +338,7 @@ function DirectProjectPage() {
   const client = useQueryClient();
   const mutation = useMutation({
     mutationFn: createProject,
+    meta: { pendingLabel: '새 프로젝트를 저장하고 있어요' },
     onSuccess: async (project) => {
       client.setQueryData(projectKey(project.id), project);
       await client.invalidateQueries({ queryKey: ['projects', 'list'] });
@@ -581,6 +581,7 @@ export function ProjectDetailPage() {
   const [announcement, setAnnouncement] = useState('');
   const mutation = useMutation({
     mutationFn: (action: () => Promise<ProjectDetail>) => action(),
+    meta: { pendingLabel: '프로젝트 변경사항을 저장하고 있어요' },
     onSuccess: (project) => {
       client.setQueryData(projectKey(projectId), project);
       void client.invalidateQueries({ queryKey: ['projects', 'list'] });
@@ -602,11 +603,7 @@ export function ProjectDetailPage() {
     },
   });
   if (query.isPending)
-    return (
-      <p className="status-message" role="status">
-        프로젝트를 불러오고 있습니다…
-      </p>
-    );
+    return <PageSkeleton label="프로젝트를 불러오고 있습니다…" />;
   if (!query.data)
     return (
       <Failure

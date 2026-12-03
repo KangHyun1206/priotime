@@ -12,15 +12,7 @@ import {
   type AiPlanResult,
   type PublicTask,
 } from '@priotime/shared';
-import {
-  Check,
-  Leaf,
-  LoaderCircle,
-  Pencil,
-  Plus,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { Check, Leaf, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import {
   Modal,
   ProjectForm,
@@ -30,6 +22,7 @@ import {
 } from '../projects/forms';
 import { createProject, projectKey } from '../projects/api';
 import { CreationTabs } from './CreationTabs';
+import { WaitingPanel } from '../../app/RequestFeedback';
 import { requestPlan } from './api';
 import {
   approveDraft,
@@ -144,6 +137,7 @@ export function AiPlannerPage() {
   const [cancelled, setCancelled] = useState(false);
   useEffect(() => () => controller.current?.abort(), []);
   const planner = useMutation({
+    meta: { pendingLabel: 'AI가 목표에 맞는 계획을 정리하고 있어요' },
     mutationFn: (input: AiPlanRequest) => {
       const next = new AbortController();
       controller.current = next;
@@ -169,6 +163,7 @@ export function AiPlannerPage() {
     },
   });
   const saving = useMutation({
+    meta: { pendingLabel: '확인한 프로젝트를 저장하고 있어요' },
     mutationFn: createProject,
     onSuccess: async (project) => {
       client.setQueryData(projectKey(project.id), project);
@@ -366,9 +361,7 @@ export function AiPlannerPage() {
         </p>
       )}
       {busy && (
-        <div className="ai-waiting" role="status">
-          <LoaderCircle className="spin" size={18} />
-          <span>목표에 맞는 다음 단계를 정리하고 있습니다.</span>
+        <WaitingPanel title="목표에 맞는 다음 단계를 정리하고 있습니다.">
           <button
             type="button"
             className="text-button"
@@ -379,7 +372,7 @@ export function AiPlannerPage() {
           >
             요청 취소
           </button>
-        </div>
+        </WaitingPanel>
       )}
       {!draft && !questions.length && (
         <section className="ai-input-panel">

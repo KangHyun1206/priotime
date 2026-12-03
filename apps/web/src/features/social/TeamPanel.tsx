@@ -15,6 +15,7 @@ import { useTeam, useTeamAction, teamKey } from './team-api';
 import { socialWrite } from './api';
 import { SocialError } from './SocialError';
 import './teamwork.css';
+import { PendingLabel } from '../../app/RequestFeedback';
 
 const kindNames = {
   change: '완료·작업 변경',
@@ -187,7 +188,17 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
                           })
                         }
                       >
-                        요청 수락
+                        <PendingLabel
+                          pending={
+                            action.isPending &&
+                            action.variables?.path ===
+                              `/requests/${request.id}` &&
+                            action.variables.body.decision === 'accept'
+                          }
+                          pendingText="수락 중…"
+                        >
+                          요청 수락
+                        </PendingLabel>
                       </button>
                       <button
                         className="button"
@@ -204,7 +215,17 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
                           })
                         }
                       >
-                        요청 거절
+                        <PendingLabel
+                          pending={
+                            action.isPending &&
+                            action.variables?.path ===
+                              `/requests/${request.id}` &&
+                            action.variables.body.decision === 'reject'
+                          }
+                          pendingText="거절 중…"
+                        >
+                          요청 거절
+                        </PendingLabel>
                       </button>
                     </>
                   )}
@@ -224,7 +245,17 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
                         })
                       }
                     >
-                      내 요청 취소
+                      <PendingLabel
+                        pending={
+                          action.isPending &&
+                          action.variables?.path ===
+                            `/requests/${request.id}` &&
+                          action.variables.body.decision === 'cancel'
+                        }
+                        pendingText="취소 중…"
+                      >
+                        내 요청 취소
+                      </PendingLabel>
                     </button>
                   )}
                 </div>
@@ -387,7 +418,12 @@ export function TeamPanel({ project }: { project: ProjectDetail }) {
               )
             }
           >
-            종료 확정하고 동료 평가
+            <PendingLabel
+              pending={action.isPending}
+              pendingText="프로젝트를 종료하고 있어요…"
+            >
+              종료 확정하고 동료 평가
+            </PendingLabel>
           </button>
         </Modal>
       )}
@@ -405,6 +441,7 @@ function PeerReviewForm({
   const [scores, setScores] = useState([5, 5, 5, 5, 5, 5]);
   const [confirmed, setConfirmed] = useState(false);
   const mutation = useMutation({
+    meta: { pendingLabel: '동료 평가를 제출하고 있어요' },
     mutationFn: () =>
       socialWrite(`/api/projects/${projectId}/team/reviews`, {
         targetId: target.id,
@@ -485,7 +522,9 @@ function PeerReviewForm({
         className="button primary"
         disabled={!confirmed || mutation.isPending}
       >
-        {mutation.isPending ? '평가 제출 중…' : '평가 제출'}
+        <PendingLabel pending={mutation.isPending} pendingText="평가 제출 중…">
+          평가 제출
+        </PendingLabel>
       </button>
       <SocialError error={mutation.error} />
     </form>

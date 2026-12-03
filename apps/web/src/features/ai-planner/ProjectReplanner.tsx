@@ -16,6 +16,7 @@ import { getProject, projectKey } from '../projects/api';
 import { SocialError } from '../social/SocialError';
 import { HelpTip } from '../../app/HelpTip';
 import './replanning.css';
+import { PendingLabel, WaitingPanel } from '../../app/RequestFeedback';
 
 const responseSchema = z.object({
   data: replanResultSchema,
@@ -44,6 +45,7 @@ export function ProjectReplanner({
   const [notice, setNotice] = useState('');
   useEffect(() => () => controller.current?.abort(), []);
   const generate = useMutation({
+    meta: { pendingLabel: 'AI가 프로젝트 변경안을 준비하고 있어요' },
     mutationFn: async () => {
       controller.current?.abort();
       controller.current = new AbortController();
@@ -254,11 +256,20 @@ export function ProjectReplanner({
             type="submit"
             disabled={busy || unavailable}
           >
-            {generate.isPending
-              ? '현재 프로젝트를 바탕으로 재계획 중…'
-              : '기존 프로젝트 변경안 제안받기'}
+            <PendingLabel
+              pending={generate.isPending}
+              pendingText="현재 프로젝트를 바탕으로 재계획 중…"
+            >
+              기존 프로젝트 변경안 제안받기
+            </PendingLabel>
           </button>
         </form>
+        {generate.isPending && (
+          <WaitingPanel
+            title="AI가 변경안을 정리하고 있어요"
+            detail="현재 작업과 요청하신 방향을 비교하고 있어요. 결과가 준비되면 아래에 표시합니다."
+          />
+        )}
         <SocialError error={generate.error} />
         {(save.error ||
           version !== project.version ||

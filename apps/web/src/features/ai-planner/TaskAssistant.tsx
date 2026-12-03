@@ -13,6 +13,7 @@ import { HelpTip } from '../../app/HelpTip';
 import { Modal } from '../projects/forms';
 import { projectKey, getProject } from '../projects/api';
 import { SocialError } from '../social/SocialError';
+import { WaitingPanel } from '../../app/RequestFeedback';
 
 const responseSchema = z.object({
   data: taskAssistantResultSchema,
@@ -42,6 +43,7 @@ export function TaskAssistant({
     !project.tasks.some((task) => task.id === main.id);
   const children = project.tasks.filter((t) => t.parentId === main.id);
   const mutation = useMutation({
+    meta: { pendingLabel: 'AI가 작업 구조를 정리하고 있어요' },
     mutationFn: async (next: 'generate' | 'review' | 'draft') => {
       const response = await apiRequest(
         `/api/projects/${project.id}/tasks/${main.id}/ai`,
@@ -161,7 +163,7 @@ export function TaskAssistant({
         </button>
       </div>
       {mutation.isPending && (
-        <p role="status">AI가 작업 구조와 완료 기준을 검토하고 있습니다…</p>
+        <WaitingPanel title="AI가 작업 구조와 완료 기준을 검토하고 있습니다…" />
       )}
       <SocialError error={mutation.error} />
       {review && !mutation.isPending && (

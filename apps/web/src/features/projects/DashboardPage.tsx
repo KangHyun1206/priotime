@@ -13,6 +13,7 @@ import { useCurrentUser } from '../auth/use-auth';
 import { socialRead } from '../social/api';
 import { SocialError } from '../social/SocialError';
 import { HelpTip } from '../../app/HelpTip';
+import { PageSkeleton } from '../../app/RequestFeedback';
 import '../social/workspace.css';
 import { ScheduleGantt } from './ScheduleGantt';
 
@@ -122,7 +123,7 @@ export function DashboardPage() {
         </button>
       </div>
       <SocialError error={query.error} />
-      {query.isPending && <p role="status">우선순위를 모으고 있습니다…</p>}
+      {query.isPending && <PageSkeleton label="우선순위를 모으고 있습니다…" />}
       {data && (
         <>
           <p className="field-hint">

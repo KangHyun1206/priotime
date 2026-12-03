@@ -12,6 +12,7 @@ import {
 } from '@priotime/shared';
 import { X } from 'lucide-react';
 import { HelpTip } from '../../app/HelpTip';
+import { PendingLabel, WaitingPanel } from '../../app/RequestFeedback';
 
 const formDate = z.union([dateOnlySchema, z.literal('')]);
 const projectFormSchema = z.object({
@@ -79,6 +80,7 @@ export function Modal({
         </button>
       </div>
       {children}
+      {busy && <WaitingPanel compact title="처리 결과를 기다리고 있어요" />}
     </dialog>
   );
 }
@@ -160,7 +162,9 @@ export function ProjectForm({
             취소
           </button>
           <button className="button primary" type="submit">
-            {busy ? '저장 중…' : submitLabel}
+            <PendingLabel pending={busy} pendingText="저장 중…">
+              {submitLabel}
+            </PendingLabel>
           </button>
         </div>
       </fieldset>
@@ -369,7 +373,9 @@ export function TaskForm({
             취소
           </button>
           <button className="button primary" type="submit">
-            {busy ? '저장 중…' : submitLabel}
+            <PendingLabel pending={busy} pendingText="저장 중…">
+              {submitLabel}
+            </PendingLabel>
           </button>
         </div>
       </fieldset>

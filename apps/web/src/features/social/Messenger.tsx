@@ -7,6 +7,7 @@ import { useCurrentUser } from '../auth/use-auth';
 import { socialRead, socialWrite } from './api';
 import { SocialError } from './SocialError';
 import './teamwork.css';
+import { PendingLabel } from '../../app/RequestFeedback';
 
 type Message = (typeof messagesResponseSchema)['_output']['data'][number];
 export function Messenger({
@@ -43,6 +44,7 @@ export function Messenger({
     .slice(-100)
     .join(',');
   const { mutate: markRead } = useMutation({
+    meta: { quiet: true },
     mutationFn: (ids: string[]) => socialWrite(`${path}/read`, { ids }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['inbox'] }),
     onError: () => {
@@ -62,6 +64,7 @@ export function Messenger({
     )
     .sort((a, b) => a.id.localeCompare(b.id));
   const send = useMutation({
+    meta: { pendingLabel: '메시지를 보내고 있어요' },
     mutationFn: () => socialWrite(path, { text }),
     onSuccess: async () => {
       setText('');
@@ -69,6 +72,7 @@ export function Messenger({
     },
   });
   const history = useMutation({
+    meta: { quiet: true },
     mutationFn: () =>
       socialRead(`${path}?before=${messages[0]!.id}`, messagesResponseSchema),
     onSuccess: (result) => {
@@ -123,7 +127,12 @@ export function Messenger({
           disabled={history.isPending}
           onClick={() => history.mutate()}
         >
-          이전 메시지 불러오기
+          <PendingLabel
+            pending={history.isPending}
+            pendingText="이전 메시지를 불러오는 중…"
+          >
+            이전 메시지 불러오기
+          </PendingLabel>
         </button>
       )}
       <SocialError error={history.error} />
@@ -149,6 +158,14 @@ export function Messenger({
             <small>{new Date(message.createdAt).toLocaleString('ko-KR')}</small>
           </div>
         ))}
+        {send.isPending && (
+          <div
+            className="message-bubble message-mine message-sending"
+            role="status"
+          >
+            <PendingLabel pending>전송 중…</PendingLabel>
+          </div>
+        )}
       </div>
       <form
         className="message-form"
@@ -171,7 +188,12 @@ export function Messenger({
           className="button primary"
           disabled={!text.trim() || send.isPending || query.isError}
         >
-          메시지 보내기
+          <PendingLabel
+            pending={send.isPending}
+            pendingText="메시지 보내는 중…"
+          >
+            메시지 보내기
+          </PendingLabel>
         </button>
       </form>
       <SocialError error={send.error} />

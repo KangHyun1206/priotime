@@ -130,6 +130,105 @@ async function task(page: Page, title: string, weight = '1') {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+test('느린 요청의 즉시 피드백·장시간 안내·실패 복구와 로딩 자리 표시자', async ({
+  page,
+}, info) => {
+  await signup(page);
+  let releaseRead!: () => void;
+  const readGate = new Promise<void>((resolve) => {
+    releaseRead = resolve;
+  });
+  await page.route('**/api/projects?status=archived', async (route) => {
+    await readGate;
+    await route.continue();
+  });
+  try {
+    await page.getByRole('button', { name: '보관함', exact: true }).click();
+    await expect(page.locator('.page-skeleton')).toBeVisible();
+    await expect(page.locator('.request-progress')).toHaveCount(0);
+  } finally {
+    releaseRead();
+  }
+  await expect(page.locator('.page-skeleton')).toHaveCount(0);
+  await page.unroute('**/api/projects?status=archived');
+  await page.goto('/app/projects/new');
+  await page.getByLabel('프로젝트 이름').fill('지연 중에도 유지할 프로젝트');
+  let releaseWrite!: () => void;
+  let submissions = 0;
+  const writeGate = new Promise<void>((resolve) => {
+    releaseWrite = resolve;
+  });
+  await page.route('**/api/projects', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    submissions++;
+    await writeGate;
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: {
+          code: 'TEST_DELAY',
+          message: '연결이 지연됐습니다. 다시 저장해주세요.',
+        },
+      }),
+    });
+  });
+  try {
+    await page
+      .getByRole('button', { name: '프로젝트 저장', exact: true })
+      .click();
+    const saving = page.getByRole('button', { name: '저장 중…', exact: true });
+    await expect(saving).toBeDisabled();
+    await expect(saving.locator('.request-spinner')).toBeVisible();
+    await expect(page.locator('.request-progress')).toBeVisible();
+    await expect(page.locator('.request-feedback')).toContainText(
+      '새 프로젝트를 저장하고 있어요',
+    );
+    await expect(page.locator('.request-feedback')).toContainText(
+      '조금 더 시간이 걸리고 있어요',
+      { timeout: 10000 },
+    );
+    await expect(page.getByLabel('프로젝트 이름')).toHaveValue(
+      '지연 중에도 유지할 프로젝트',
+    );
+    expect(submissions).toBe(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(saving.locator('.request-spinner')).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await accessible(page);
+    await page.screenshot({
+      path: `.artifact-build/request-pending-${info.project.name}.png`,
+    });
+  } finally {
+    releaseWrite();
+  }
+  await expect(page.getByRole('alert')).toContainText(
+    '연결이 지연됐습니다. 다시 저장해주세요.',
+  );
+  await expect(page.locator('.request-progress')).toHaveCount(0);
+  await expect(page.locator('.request-feedback')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: '프로젝트 저장', exact: true }),
+  ).toBeEnabled();
+  await expect(page.getByLabel('프로젝트 이름')).toHaveValue(
+    '지연 중에도 유지할 프로젝트',
+  );
+  await page.unroute('**/api/projects');
+  await page
+    .getByRole('button', { name: '프로젝트 저장', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', {
+      name: '지연 중에도 유지할 프로젝트',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.request-progress')).toHaveCount(0);
+});
+
 test('가입·직접 생성·가중치·새로고침·필터·보관·복구·로그아웃', async ({
   page,
 }) => {

@@ -17,6 +17,7 @@ export function useTeam(id: string) {
 export function useTeamAction(projectId: string) {
   const client = useQueryClient();
   return useMutation({
+    meta: { pendingLabel: '프로젝트 변경사항을 반영하고 있어요' },
     mutationFn: async ({
       path,
       body,
