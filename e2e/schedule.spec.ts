@@ -171,6 +171,10 @@ test('미래 일정도 기본 화면 안에 가로 막대로 보이고 한쪽 �
   await expect(page.getByLabel('간트 표시 기간', { exact: true })).toHaveValue(
     'fit',
   );
+  // 운영체제의 대체 글꼴처럼 날짜 폭이 커져도 축이 격자 밖으로 넘치지 않아야 합니다.
+  await chart.locator('.gantt-axis').evaluate((axis) => {
+    (axis as HTMLElement).style.letterSpacing = '2px';
+  });
   await expect
     .poll(async () =>
       chart.evaluate((element) => {
@@ -178,19 +182,28 @@ test('미래 일정도 기본 화면 안에 가로 막대로 보이고 한쪽 �
         const label = element
           .querySelector('.gantt-label')!
           .getBoundingClientRect();
-        return (
-          [...element.querySelectorAll('.gantt-bar')].every((bar) => {
+        return {
+          bars: [...element.querySelectorAll('.gantt-bar')].map((bar) => {
             const box = bar.getBoundingClientRect();
-            return (
-              box.left >= label.right - 1 &&
-              box.right <= frame.right + 1 &&
-              box.width > box.height
-            );
-          }) && element.scrollWidth <= element.clientWidth + 1
-        );
+            return {
+              inBounds:
+                box.left >= label.right - 1 && box.right <= frame.right + 1,
+              horizontal: box.width > box.height,
+              width: box.width,
+              height: box.height,
+            };
+          }),
+          fits: element.scrollWidth <= element.clientWidth + 1,
+        };
       }),
     )
-    .toBe(true);
+    .toMatchObject({
+      bars: [
+        { inBounds: true, horizontal: true },
+        { inBounds: true, horizontal: true },
+      ],
+      fits: true,
+    });
   await page
     .getByRole('heading', { name: '일정 간트 차트', exact: true })
     .scrollIntoViewIfNeeded();

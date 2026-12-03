@@ -60,7 +60,10 @@ async function mutate(page: Page, path: string, body: object, method = 'POST') {
     headers: { Origin: 'http://127.0.0.1:4173', 'X-CSRF-Token': csrf },
     data: body,
   });
-  expect(response.ok()).toBe(true);
+  expect(
+    response.ok(),
+    `${method} ${path}: ${response.status()} ${await response.text()}`,
+  ).toBe(true);
   return response.status() === 204 ? undefined : (await response.json()).data;
 }
 
@@ -77,7 +80,10 @@ async function api(
     headers: { Origin: 'http://127.0.0.1:4173', 'X-CSRF-Token': csrf },
     data: body,
   });
-  expect(response.ok()).toBe(true);
+  expect(
+    response.ok(),
+    `${method} ${path}: ${response.status()} ${await response.text()}`,
+  ).toBe(true);
   return response.status() === 204 ? undefined : (await response.json()).data;
 }
 async function account(context: BrowserContext, handle: string) {

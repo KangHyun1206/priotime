@@ -22,22 +22,37 @@ export function HelpTip({
       }
     };
     document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [open]);
+    const closeOther = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) setOpen(false);
+    };
+    document.addEventListener('priotime:help-open', closeOther);
+    return () => {
+      document.removeEventListener('keydown', close);
+      document.removeEventListener('priotime:help-open', closeOther);
+    };
+  }, [open, id]);
+  const show = () => {
+    document.dispatchEvent(
+      new CustomEvent('priotime:help-open', { detail: id }),
+    );
+    setOpen(true);
+  };
   return (
     <span
       className="help-tip"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') show();
+      }}
+      onPointerLeave={() => setOpen(false)}
     >
       <button
         type="button"
         className="help-trigger"
         aria-label={label}
         aria-describedby={open ? id : undefined}
-        onFocus={() => setOpen(true)}
+        onFocus={show}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
+        onClick={show}
       >
         {icon ?? <CircleHelp size={16} />}
       </button>

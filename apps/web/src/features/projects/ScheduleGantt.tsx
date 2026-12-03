@@ -224,7 +224,7 @@ export function ScheduleGantt({
                     style={{
                       left: Math.min(
                         index * axisStep * dayWidth,
-                        Math.max(0, timelineWidth - 38),
+                        Math.max(0, timelineWidth - 44),
                       ),
                     }}
                   >

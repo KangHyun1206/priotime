@@ -45,8 +45,10 @@ const server = createApp(
     origin: 'http://127.0.0.1:4173',
     secureCookies: false,
     sessionSecret: randomBytes(48).toString('hex'),
-    authRequestLimit: 100,
-    sessionRequestLimit: 1000,
+    // 전체 PC·모바일 시나리오가 한 IP를 공유하며 계정을 반복 생성합니다.
+    // 운영 제한은 그대로 두고 테스트 서버의 누적 요청 한도만 분리합니다.
+    authRequestLimit: 1000,
+    sessionRequestLimit: 10000,
   },
   {
     provider: testProvider,
